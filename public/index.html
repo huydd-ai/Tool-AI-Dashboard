@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrivRouter — Private AI API Gateway</title>
+  <meta name="description" content="Self-hosted private AI API router and dashboard. Manage API keys, track token usage, and route requests across OpenAI, Anthropic, Gemini, Groq, and more." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Animated background -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <div class="logo-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+              <path d="M2 17l10 5 10-5"/>
+              <path d="M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <div class="logo-text">
+            <span class="logo-name">PrivRouter</span>
+            <span class="logo-tag">v1.0.0</span>
+          </div>
+        </div>
+        <div class="status-dot" id="statusDot" title="Server status"></div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a class="nav-item active" data-page="overview" id="nav-overview" href="#overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Overview</span>
+        </a>
+        <a class="nav-item" data-page="accounts" id="nav-accounts" href="#accounts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/></svg>
+          <span>API Accounts</span>
+          <span class="nav-badge" id="accountsCount">0</span>
+        </a>
+        <a class="nav-item" data-page="models" id="nav-models" href="#models">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+          <span>Models</span>
+        </a>
+        <a class="nav-item" data-page="routing" id="nav-routing" href="#routing">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+          <span>Routing</span>
+        </a>
+        <a class="nav-item" data-page="logs" id="nav-logs" href="#logs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+          <span>Request Logs</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="endpoint-box">
+          <div class="endpoint-label">API Endpoint</div>
+          <div class="endpoint-url" id="endpointUrl">http://localhost:3717/v1</div>
+          <button class="btn-copy" id="btnCopyEndpoint" title="Copy endpoint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ── Main content ── -->
+    <main class="main-content">
+      <!-- Overview page -->
+      <section class="page active" id="page-overview">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Overview</h1>
+            <p class="page-subtitle">Your private AI gateway at a glance</p>
+          </div>
+          <button class="btn btn-ghost" id="btnRefresh" title="Refresh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Refresh
+          </button>
+        </div>
+
+        <!-- Stat cards -->
+        <div class="stats-grid" id="statsGrid">
+          <div class="stat-card" id="statRequests">
+            <div class="stat-icon stat-icon--blue">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <div class="stat-body">
+              <div class="stat-value" id="statTotalReqs">—</div>
+              <div class="stat-label">Total Requests</div>
+              <div class="stat-sub" id="statTodayReqs">— today</div>
+            </div>
+          </div>
+          <div class="stat-card" id="statTokens">
+            <div class="stat-icon stat-icon--purple">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div class="stat-body">
+              <div class="stat-value" id="statTotalTokens">—</div>
+              <div class="stat-label">Total Tokens</div>
+              <div class="stat-sub" id="statTodayTokens">— today</div>
+            </div>
+          </div>
+          <div class="stat-card" id="statCost">
+            <div class="stat-icon stat-icon--green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <div class="stat-body">
+              <div class="stat-value" id="statTotalCost">—</div>
+              <div class="stat-label">Total Cost (USD)</div>
+              <div class="stat-sub" id="statTodayCost">— today</div>
+            </div>
+          </div>
+          <div class="stat-card" id="statAccounts">
+            <div class="stat-icon stat-icon--orange">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div class="stat-body">
+              <div class="stat-value" id="statActiveAccounts">—</div>
+              <div class="stat-label">Active Accounts</div>
+              <div class="stat-sub" id="statSuccessRate">— success rate</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts row -->
+        <div class="charts-row">
+          <div class="card chart-card">
+            <div class="card-header">
+              <h3>Requests & Tokens (7 days)</h3>
+            </div>
+            <div class="chart-wrap"><canvas id="dailyChart"></canvas></div>
+          </div>
+          <div class="card chart-card chart-card--sm">
+            <div class="card-header"><h3>By Provider</h3></div>
+            <div class="chart-wrap"><canvas id="providerChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Recent activity + top models -->
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3>Recent Requests</h3>
+              <a class="card-link" data-page="logs" href="#logs">View all →</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="recentLogsTable">
+                <thead><tr><th>Model</th><th>Provider</th><th>Tokens</th><th>Cost</th><th>Status</th><th>Time</th></tr></thead>
+                <tbody id="recentLogsBody"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Top Models</h3></div>
+            <div id="topModelsList" class="model-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Accounts page -->
+      <section class="page" id="page-accounts">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">API Accounts</h1>
+            <p class="page-subtitle">Manage your provider API keys</p>
+          </div>
+          <button class="btn btn-primary" id="btnAddAccount">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Account
+          </button>
+        </div>
+
+        <div class="providers-filter" id="providersFilter">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="openai">OpenAI</button>
+          <button class="filter-btn" data-filter="anthropic">Anthropic</button>
+          <button class="filter-btn" data-filter="gemini">Gemini</button>
+          <button class="filter-btn" data-filter="groq">Groq</button>
+          <button class="filter-btn" data-filter="openrouter">OpenRouter</button>
+          <button class="filter-btn" data-filter="ollama">Ollama</button>
+        </div>
+
+        <div class="accounts-grid" id="accountsGrid">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <p>No accounts yet</p>
+            <span>Add your first API account to start routing</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Models page -->
+      <section class="page" id="page-models">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Model Aliases</h1>
+            <p class="page-subtitle">Create custom aliases for model routing</p>
+          </div>
+          <button class="btn btn-primary" id="btnAddModel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Alias
+          </button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table" id="modelsTable">
+              <thead><tr><th>Alias</th><th>Provider</th><th>Real Model ID</th><th>Account</th><th>Actions</th></tr></thead>
+              <tbody id="modelsBody"><tr><td colspan="5" class="empty">No model aliases configured</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card mt-4">
+          <div class="card-header"><h3>Built-in Models Reference</h3></div>
+          <div class="model-reference" id="modelReference"></div>
+        </div>
+      </section>
+
+      <!-- Routing page -->
+      <section class="page" id="page-routing">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Routing Config</h1>
+            <p class="page-subtitle">Control how requests are distributed across accounts</p>
+          </div>
+          <button class="btn btn-primary" id="btnSaveRouting">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Save Changes
+          </button>
+        </div>
+
+        <div class="routing-grid">
+          <div class="card">
+            <div class="card-header"><h3>Strategy</h3></div>
+            <div class="routing-options">
+              <label class="radio-card">
+                <input type="radio" name="strategy" value="priority" id="stratPriority" />
+                <div class="radio-content">
+                  <div class="radio-title">Priority</div>
+                  <div class="radio-desc">Always use the highest-priority account first. Fall back if it fails.</div>
+                </div>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="strategy" value="round-robin" id="stratRR" />
+                <div class="radio-content">
+                  <div class="radio-title">Round Robin</div>
+                  <div class="radio-desc">Distribute requests evenly across all active accounts.</div>
+                </div>
+              </label>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Fallback Settings</h3></div>
+            <div class="form-group">
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <span class="toggle-label">Enable Fallback</span>
+                  <span class="toggle-desc">Try the next account if the current one fails</span>
+                </div>
+                <div class="toggle" id="toggleFallback">
+                  <input type="checkbox" id="fallbackEnabled" />
+                  <div class="toggle-slider"></div>
+                </div>
+              </label>
+            </div>
+            <div class="form-group mt-3">
+              <label class="form-label">Retry on HTTP Status Codes</label>
+              <input type="text" class="form-input" id="retryOnCodes" placeholder="429, 500, 502, 503" />
+              <span class="form-hint">Comma-separated list of status codes that trigger fallback</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Priority visualization -->
+        <div class="card mt-4">
+          <div class="card-header"><h3>Account Priority Order</h3></div>
+          <div id="priorityList" class="priority-list"></div>
+        </div>
+      </section>
+
+      <!-- Logs page -->
+      <section class="page" id="page-logs">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Request Logs</h1>
+            <p class="page-subtitle">Full history of proxied requests</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-ghost" id="btnExportLogs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export CSV
+            </button>
+            <button class="btn btn-danger-ghost" id="btnClearLogs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              Clear All
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="log-filters">
+            <select class="form-select" id="logFilterProvider">
+              <option value="">All Providers</option>
+              <option>openai</option><option>anthropic</option><option>gemini</option>
+              <option>groq</option><option>openrouter</option><option>ollama</option>
+            </select>
+            <select class="form-select" id="logFilterStatus">
+              <option value="">All Status</option>
+              <option value="success">Success</option>
+              <option value="error">Error</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" id="btnRefreshLogs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table logs-table" id="logsTable">
+              <thead>
+                <tr>
+                  <th>Time</th><th>Model</th><th>Provider</th><th>Account</th>
+                  <th>Prompt ▾</th><th>Completion ▾</th><th>Total ▾</th>
+                  <th>Cost</th><th>Latency</th><th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="logsBody"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="logsPagination"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ── Modals ── -->
+  <div class="modal-overlay" id="modalOverlay">
+    <!-- Account Modal -->
+    <div class="modal" id="modalAccount" style="display:none">
+      <div class="modal-header">
+        <h2 id="modalAccountTitle">Add API Account</h2>
+        <button class="modal-close" id="btnCloseAccountModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="accountId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Account Name *</label>
+            <input type="text" class="form-input" id="accountName" placeholder="e.g. My OpenAI Key" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Provider *</label>
+            <select class="form-select" id="accountProvider">
+              <option value="">Select provider…</option>
+              <option value="openai">OpenAI</option>
+              <option value="anthropic">Anthropic</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="groq">Groq</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="ollama">Ollama (local)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">API Key *</label>
+          <div class="input-with-icon">
+            <input type="password" class="form-input" id="accountApiKey" placeholder="sk-... or leave blank to keep existing" />
+            <button class="input-eye" id="btnToggleKey" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="form-group" id="baseUrlGroup">
+          <label class="form-label">Base URL <span class="optional">(optional)</span></label>
+          <input type="text" class="form-input" id="accountBaseUrl" placeholder="https://api.openai.com" />
+          <span class="form-hint">Override default endpoint (useful for proxies or Ollama)</span>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Priority</label>
+            <input type="number" class="form-input" id="accountPriority" value="0" min="0" max="100" />
+            <span class="form-hint">Higher = used first</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Active</label>
+            <label class="toggle-row" style="margin-top:8px">
+              <div class="toggle">
+                <input type="checkbox" id="accountActive" checked />
+                <div class="toggle-slider"></div>
+              </div>
+              <span style="color:var(--text-secondary);font-size:0.85rem;">Enable this account</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="btnCancelAccount">Cancel</button>
+        <button class="btn btn-primary" id="btnSaveAccount">Save Account</button>
+      </div>
+    </div>
+
+    <!-- Model Modal -->
+    <div class="modal" id="modalModel" style="display:none">
+      <div class="modal-header">
+        <h2>Add Model Alias</h2>
+        <button class="modal-close" id="btnCloseModelModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Alias *</label>
+          <input type="text" class="form-input" id="modelAlias" placeholder="e.g. smart, fast, cheap" />
+          <span class="form-hint">Use this alias in your AI tools instead of the full model ID</span>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Provider *</label>
+            <select class="form-select" id="modelProvider">
+              <option value="">Select…</option>
+              <option value="openai">OpenAI</option>
+              <option value="anthropic">Anthropic</option>
+              <option value="gemini">Gemini</option>
+              <option value="groq">Groq</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="ollama">Ollama</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Real Model ID *</label>
+            <input type="text" class="form-input" id="modelRealId" placeholder="e.g. gpt-4o" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="btnCancelModel">Cancel</button>
+        <button class="btn btn-primary" id="btnSaveModel">Save Alias</button>
+      </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div class="modal modal-sm" id="modalConfirm" style="display:none">
+      <div class="modal-header">
+        <h2 id="confirmTitle">Confirm</h2>
+        <button class="modal-close" id="btnCloseConfirm">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="color:var(--text-secondary)"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="btnConfirmCancel">Cancel</button>
+        <button class="btn btn-danger" id="btnConfirmOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
